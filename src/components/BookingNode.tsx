@@ -32,6 +32,7 @@ interface BookingNodeProps {
   rect: SpatialRect;
   isFocused: boolean;
   isOverview?: boolean;
+  maxCardHeight?: number;
   selectedBranch: BranchId;
   selectedServices: ServiceSpec[];
   projectGoal?: string;
@@ -49,6 +50,7 @@ export function BookingNode({
   rect,
   isFocused,
   isOverview = false,
+  maxCardHeight,
   selectedBranch,
   selectedServices,
   projectGoal,
@@ -178,10 +180,13 @@ export function BookingNode({
     <motion.article
       id="booking"
       onClick={onFocus}
+      data-card-scroll={maxCardHeight ? 'true' : undefined}
       style={{
         left: rect.x - rect.width / 2,
         top: rect.y - rect.height / 2,
         width: rect.width,
+        minHeight: maxCardHeight ? Math.min(rect.height, maxCardHeight) : rect.height,
+        maxHeight: maxCardHeight,
       }}
       initial={{ opacity: 0, y: 18, scale: 0.97 }}
       animate={{
@@ -191,7 +196,9 @@ export function BookingNode({
       }}
       whileHover={!isFocused && !isOverview ? { opacity: 0.88, scale: 0.982 } : undefined}
       transition={NODE_DEPTH_SPRING}
-      className={`absolute rounded-2xl bg-white dark:bg-[#1E2025] border transition-[border-color,box-shadow,background-color] duration-300 ${
+      className={`absolute rounded-2xl bg-white dark:bg-[#1E2025] border transition-[border-color,box-shadow,background-color] duration-300 flex flex-col ${
+        maxCardHeight ? 'overflow-y-auto overscroll-contain no-scrollbar' : ''
+      } ${
         isCompleted
           ? 'border-[#16A34A] shadow-[0_20px_50px_-15px_rgba(22,163,74,0.2)] ring-4 ring-[#16A34A]/20'
           : isFocused
@@ -201,7 +208,7 @@ export function BookingNode({
     >
       {/* Clear Top Step Header */}
       <div
-        className={`px-5 py-3 rounded-t-[15px] flex items-center justify-between gap-3 ${
+        className={`sticky top-0 z-10 shrink-0 px-4 md:px-5 py-2.5 md:py-3 rounded-t-[15px] flex items-center justify-between gap-3 ${
           isCompleted
             ? 'bg-[#15803D] text-white'
             : 'bg-[#1E2025] dark:bg-[#141619] text-white'
@@ -221,10 +228,10 @@ export function BookingNode({
         )}
       </div>
 
-      <div className="p-5">
+      <div className="p-4 md:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-lg md:text-2xl font-bold tracking-tight text-[#1E2025] dark:text-[#F4F5F7]">
+            <h2 className="text-base sm:text-lg md:text-2xl font-bold tracking-tight text-[#1E2025] dark:text-[#F4F5F7]">
               {activeBranch.bookingHeading}
             </h2>
             <p className="mt-0.5 text-xs md:text-sm text-[#525866] dark:text-[#A1A7B3]">
@@ -352,6 +359,8 @@ export function BookingNode({
                 </div>
                 <div
                   ref={dateScrollRef}
+                  data-hscroll="true"
+                  onTouchStart={(e) => e.stopPropagation()}
                   onWheel={(e) => {
                     e.stopPropagation();
                     const el = dateScrollRef.current;
@@ -415,7 +424,7 @@ export function BookingNode({
             </div>
 
             <div className="md:col-span-6 md:pl-5 space-y-2">
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
                   <label htmlFor="booking-name" className="block text-[11px] font-semibold text-[#1E2025] dark:text-[#F4F5F7] mb-1">
                     Name
@@ -429,7 +438,7 @@ export function BookingNode({
                       if (errors.name) setErrors((p) => ({ ...p, name: undefined }));
                     }}
                     placeholder="Alex Morgan"
-                    className="w-full px-3 py-1.5 text-xs text-[#1E2025] dark:text-white placeholder-[#9AA0AC] dark:placeholder-[#6B7280] bg-[#F8F9FA] dark:bg-[#141619] border border-[#DCE0E5] dark:border-[#343842] focus:border-[#1E2025] dark:focus:border-[#FACC15] rounded-lg outline-none"
+                    className="w-full px-3 py-1.5 text-base md:text-xs text-[#1E2025] dark:text-white placeholder-[#9AA0AC] dark:placeholder-[#6B7280] bg-[#F8F9FA] dark:bg-[#141619] border border-[#DCE0E5] dark:border-[#343842] focus:border-[#1E2025] dark:focus:border-[#FACC15] rounded-lg outline-none"
                   />
                   {errors.name && <p className="mt-0.5 text-[10px] text-red-500">{errors.name}</p>}
                 </div>
@@ -447,13 +456,13 @@ export function BookingNode({
                       if (errors.company) setErrors((p) => ({ ...p, company: undefined }));
                     }}
                     placeholder="Northstar Co"
-                    className="w-full px-3 py-1.5 text-xs text-[#1E2025] dark:text-white placeholder-[#9AA0AC] dark:placeholder-[#6B7280] bg-[#F8F9FA] dark:bg-[#141619] border border-[#DCE0E5] dark:border-[#343842] focus:border-[#1E2025] dark:focus:border-[#FACC15] rounded-lg outline-none"
+                    className="w-full px-3 py-1.5 text-base md:text-xs text-[#1E2025] dark:text-white placeholder-[#9AA0AC] dark:placeholder-[#6B7280] bg-[#F8F9FA] dark:bg-[#141619] border border-[#DCE0E5] dark:border-[#343842] focus:border-[#1E2025] dark:focus:border-[#FACC15] rounded-lg outline-none"
                   />
                   {errors.company && <p className="mt-0.5 text-[10px] text-red-500">{errors.company}</p>}
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
                   <label htmlFor="booking-email" className="block text-[11px] font-semibold text-[#1E2025] dark:text-[#F4F5F7] mb-1">
                     Email
@@ -467,7 +476,7 @@ export function BookingNode({
                       if (errors.email) setErrors((p) => ({ ...p, email: undefined }));
                     }}
                     placeholder="alex@northstar.com"
-                    className="w-full px-3 py-1.5 text-xs text-[#1E2025] dark:text-white placeholder-[#9AA0AC] dark:placeholder-[#6B7280] bg-[#F8F9FA] dark:bg-[#141619] border border-[#DCE0E5] dark:border-[#343842] focus:border-[#1E2025] dark:focus:border-[#FACC15] rounded-lg outline-none"
+                    className="w-full px-3 py-1.5 text-base md:text-xs text-[#1E2025] dark:text-white placeholder-[#9AA0AC] dark:placeholder-[#6B7280] bg-[#F8F9FA] dark:bg-[#141619] border border-[#DCE0E5] dark:border-[#343842] focus:border-[#1E2025] dark:focus:border-[#FACC15] rounded-lg outline-none"
                   />
                   {errors.email && <p className="mt-0.5 text-[10px] text-red-500">{errors.email}</p>}
                 </div>
@@ -485,7 +494,7 @@ export function BookingNode({
                       if (errors.phone) setErrors((p) => ({ ...p, phone: undefined }));
                     }}
                     placeholder="+92 312 9229106"
-                    className="w-full px-3 py-1.5 text-xs text-[#1E2025] dark:text-white placeholder-[#9AA0AC] dark:placeholder-[#6B7280] bg-[#F8F9FA] dark:bg-[#141619] border border-[#DCE0E5] dark:border-[#343842] focus:border-[#1E2025] dark:focus:border-[#FACC15] rounded-lg outline-none"
+                    className="w-full px-3 py-1.5 text-base md:text-xs text-[#1E2025] dark:text-white placeholder-[#9AA0AC] dark:placeholder-[#6B7280] bg-[#F8F9FA] dark:bg-[#141619] border border-[#DCE0E5] dark:border-[#343842] focus:border-[#1E2025] dark:focus:border-[#FACC15] rounded-lg outline-none"
                   />
                   {errors.phone && <p className="mt-0.5 text-[10px] text-red-500">{errors.phone}</p>}
                 </div>
@@ -497,17 +506,17 @@ export function BookingNode({
                 </label>
                 <textarea
                   id="booking-notes"
-                  rows={3}
+                  rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="w-full px-3 py-1.5 text-xs leading-snug text-[#1E2025] dark:text-white placeholder-[#9AA0AC] dark:placeholder-[#6B7280] bg-[#F8F9FA] dark:bg-[#141619] border border-[#DCE0E5] dark:border-[#343842] focus:border-[#1E2025] dark:focus:border-[#FACC15] rounded-lg outline-none resize-none"
+                  className="w-full px-3 py-1.5 text-base md:text-xs leading-snug text-[#1E2025] dark:text-white placeholder-[#9AA0AC] dark:placeholder-[#6B7280] bg-[#F8F9FA] dark:bg-[#141619] border border-[#DCE0E5] dark:border-[#343842] focus:border-[#1E2025] dark:focus:border-[#FACC15] rounded-lg outline-none resize-none"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full py-2 px-4 text-xs md:text-sm font-semibold text-[#181A1F] bg-[#FACC15] hover:bg-[#FDE047] disabled:opacity-60 rounded-lg transition-colors cursor-pointer"
+                className="w-full py-2.5 min-h-[42px] px-4 text-xs md:text-sm font-semibold text-[#181A1F] bg-[#FACC15] hover:bg-[#FDE047] disabled:opacity-60 rounded-lg transition-colors cursor-pointer"
               >
                 {isSubmitting ? 'Confirming...' : 'Book Consultation'}
               </button>

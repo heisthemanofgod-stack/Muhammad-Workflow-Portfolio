@@ -116,15 +116,15 @@ export function DriverControls({
   return (
     <>
       {/* Bottom Floating Driver Dock with Theme Toggle */}
-      <div className="fixed bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 z-40 max-w-[96vw]">
-        <div className="flex items-center gap-0.5 sm:gap-1.5 px-2 py-1.5 rounded-xl bg-[#1E2025] dark:bg-[#262930] text-white border border-white/10 shadow-[0_12px_36px_rgba(0,0,0,0.28)]">
+      <div className="fixed bottom-[max(0.625rem,env(safe-area-inset-bottom))] sm:bottom-5 left-1/2 -translate-x-1/2 z-40 max-w-[96vw]">
+        <div className="flex items-center gap-0.5 sm:gap-1.5 px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-xl bg-[#1E2025] dark:bg-[#262930] text-white border border-white/10 shadow-[0_12px_36px_rgba(0,0,0,0.28)]">
           <button
             type="button"
             onClick={onPrev}
             disabled={activeStepIndex === 0 && viewMode === 'focus'}
             aria-label="Previous step"
             title="Previous step"
-            className="p-2 rounded-lg text-[#CBD5E1] hover:text-white hover:bg-white/10 disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-default"
+            className="p-2 min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg text-[#CBD5E1] hover:text-white hover:bg-white/10 disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-default"
           >
             <ChevronUp className="w-4 h-4" />
           </button>
@@ -133,7 +133,7 @@ export function DriverControls({
             type="button"
             onClick={onRefocus}
             title="Center view on current step"
-            className="px-2 py-1 rounded-lg hover:bg-white/10 text-left transition-colors whitespace-nowrap shrink-0 cursor-pointer overflow-hidden"
+            className="px-1.5 sm:px-2 py-1 min-h-[36px] inline-flex items-center rounded-lg hover:bg-white/10 text-left transition-colors whitespace-nowrap shrink-0 cursor-pointer overflow-hidden"
           >
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span
@@ -145,7 +145,11 @@ export function DriverControls({
                 className="inline-flex items-center"
               >
                 <span className="text-xs font-bold text-[#FACC15] tabular-nums">
-                  Step {Number(currentStep.index)}/{WORKFLOW_STEPS.length}
+                  <span className="hidden sm:inline">Step </span>
+                  {Number(currentStep.index)}/{WORKFLOW_STEPS.length}
+                </span>
+                <span className="ml-1.5 text-xs font-medium text-white sm:hidden max-w-[76px] truncate">
+                  {currentStep.shortLabel}
                 </span>
                 <span className="ml-2 text-xs font-medium text-white hidden sm:inline">
                   {currentStep.label}
@@ -160,7 +164,7 @@ export function DriverControls({
             disabled={activeStepIndex === WORKFLOW_STEPS.length - 1 && viewMode === 'focus'}
             aria-label="Next step"
             title="Next step"
-            className="p-2 rounded-lg text-[#CBD5E1] hover:text-white hover:bg-white/10 disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-default"
+            className="p-2 min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg text-[#CBD5E1] hover:text-white hover:bg-white/10 disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-default"
           >
             <ChevronDown className="w-4 h-4" />
           </button>
@@ -201,7 +205,7 @@ export function DriverControls({
                 ? 'Center back on current step'
                 : 'See full tour map'
             }
-            className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               viewMode === 'overview'
                 ? 'bg-[#FACC15] text-[#181A1F]'
                 : 'bg-white/10 hover:bg-white/15 text-white'
@@ -256,7 +260,7 @@ export function DriverControls({
             onClick={onToggleTheme}
             aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
             title={isDark ? 'Light Theme' : 'Dark Theme'}
-            className="p-2 rounded-lg text-[#FACC15] hover:bg-white/10 transition-colors cursor-pointer"
+            className="p-2 min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg text-[#FACC15] hover:bg-white/10 transition-colors cursor-pointer"
           >
             {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>

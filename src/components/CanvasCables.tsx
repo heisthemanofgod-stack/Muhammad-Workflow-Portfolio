@@ -9,34 +9,12 @@ import {
 
 interface CanvasCablesProps {
   layout: SpatialLayout;
-  activeStepIndex: number;
   maxStepReached: number;
   selectedBranch: BranchId;
   selectedCaseKey: CaseCoordKey;
   selectedDispatchKey: DispatchCoordKey;
   bookingConfirmed: boolean;
   isDark: boolean;
-}
-
-function CablePacket({
-  path,
-  color = '#FACC15',
-  dur = '2s',
-}: {
-  path: string;
-  color?: string;
-  dur?: string;
-}) {
-  return (
-    <g>
-      <circle r="7" fill={color} opacity="0.22">
-        <animateMotion dur={dur} repeatCount="indefinite" path={path} />
-      </circle>
-      <circle r="3.4" fill={color}>
-        <animateMotion dur={dur} repeatCount="indefinite" path={path} />
-      </circle>
-    </g>
-  );
 }
 
 const DISPATCH_META: {
@@ -50,7 +28,6 @@ const DISPATCH_META: {
 
 export function CanvasCables({
   layout,
-  activeStepIndex,
   maxStepReached,
   selectedBranch,
   selectedCaseKey,
@@ -103,34 +80,6 @@ export function CanvasCables({
     { id: 'omnichannel', rectKey: 'branch_omnichannel', portOffset: 96 },
   ];
 
-  const activeBranchRect =
-    selectedBranch === 'crm'
-      ? nodes.branch_crm
-      : selectedBranch === 'ai'
-      ? nodes.branch_ai
-      : nodes.branch_omnichannel;
-  const activeCaseRect = nodes[selectedCaseKey];
-  const activeDispatchRect = nodes[selectedDispatchKey];
-
-  const activeDockPort: { x: number; y: number } | null =
-    activeStepIndex === 1
-      ? { x: xCenter, y: infoTop }
-      : activeStepIndex === 2
-      ? { x: xCenter, y: condTop }
-      : activeStepIndex === 3
-      ? { x: activeBranchRect.x, y: activeBranchRect.y - activeBranchRect.height / 2 }
-      : activeStepIndex === 4
-      ? { x: activeCaseRect.x, y: activeCaseRect.y - activeCaseRect.height / 2 }
-      : activeStepIndex === 5
-      ? { x: xCenter, y: actionsTop }
-      : activeStepIndex === 6
-      ? { x: nodes.pipeline.x, y: pipelineTop }
-      : activeStepIndex === 7
-      ? { x: activeDispatchRect.x, y: activeDispatchRect.y - activeDispatchRect.height / 2 }
-      : activeStepIndex === 8
-      ? { x: xCenter, y: bookingTop }
-      : null;
-
   const stageMarkers = [
     { y: nodes.trigger.y - nodes.trigger.height / 2 - 22, label: '01 // START HERE' },
     { y: nodes.information.y - nodes.information.height / 2 - 22, label: '02 // ABOUT ME' },
@@ -175,16 +124,13 @@ export function CanvasCables({
         transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
       />
       {cable1Active && (
-        <>
-          <path
-            d={cable1Path}
-            stroke={brightYellow}
-            strokeWidth="3"
-            strokeDasharray="8 24"
-            className="animate-cable-flow"
-          />
-          <CablePacket path={cable1Path} dur="1.8s" />
-        </>
+        <path
+          d={cable1Path}
+          stroke={brightYellow}
+          strokeWidth="3"
+          strokeDasharray="8 24"
+          className="animate-cable-flow"
+        />
       )}
       <circle cx={xCenter} cy={triggerBottom} r="5.5" fill="#FACC15" stroke={socketStroke} strokeWidth="1.5" />
       <circle cx={xCenter} cy={infoTop} r="5.5" fill={cable1Active ? '#FACC15' : socketIdleFill} stroke={socketStroke} strokeWidth="1.5" />
@@ -200,16 +146,13 @@ export function CanvasCables({
         transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
       />
       {cable2Active && (
-        <>
-          <path
-            d={cable2Path}
-            stroke={brightYellow}
-            strokeWidth="3"
-            strokeDasharray="8 24"
-            className="animate-cable-flow"
-          />
-          <CablePacket path={cable2Path} dur="1.8s" />
-        </>
+        <path
+          d={cable2Path}
+          stroke={brightYellow}
+          strokeWidth="3"
+          strokeDasharray="8 24"
+          className="animate-cable-flow"
+        />
       )}
       <circle cx={xCenter} cy={infoBottom} r="5.5" fill={cable1Active ? '#FACC15' : socketIdleFill} stroke={socketStroke} strokeWidth="1.5" />
       <circle cx={xCenter} cy={condTop} r="5.5" fill={cable2Active ? '#FACC15' : socketIdleFill} stroke={socketStroke} strokeWidth="1.5" />
@@ -245,16 +188,13 @@ export function CanvasCables({
               transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
             />
             {isBranchSelected && branchForkActive && (
-              <>
-                <path
-                  d={branchForkPath}
-                  stroke={brightYellow}
-                  strokeWidth="3"
-                  strokeDasharray="8 24"
-                  className="animate-cable-flow"
-                />
-                <CablePacket path={branchForkPath} dur="2.1s" />
-              </>
+              <path
+                d={branchForkPath}
+                stroke={brightYellow}
+                strokeWidth="3"
+                strokeDasharray="8 24"
+                className="animate-cable-flow"
+              />
             )}
             <circle cx={condPortX} cy={condBottom} r="5" fill={isBranchSelected ? '#FACC15' : socketIdleFill} stroke={socketStroke} strokeWidth="1.5" />
             <circle cx={branchRect.x} cy={branchTop} r="5" fill={isBranchSelected && branchForkActive ? '#FACC15' : socketIdleFill} stroke={socketStroke} strokeWidth="1.5" />
@@ -311,16 +251,13 @@ export function CanvasCables({
                     transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
                   />
                   {isCaseActive && caseForkActive && (
-                    <>
-                      <path
-                        d={caseForkPath}
-                        stroke={brightYellow}
-                        strokeWidth="3"
-                        strokeDasharray="8 24"
-                        className="animate-cable-flow"
-                      />
-                      <CablePacket path={caseForkPath} dur="2s" />
-                    </>
+                    <path
+                      d={caseForkPath}
+                      stroke={brightYellow}
+                      strokeWidth="3"
+                      strokeDasharray="8 24"
+                      className="animate-cable-flow"
+                    />
                   )}
 
                   {/* Case -> Step 6 Services merge */}
@@ -338,16 +275,13 @@ export function CanvasCables({
                     transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
                   />
                   {isCaseActive && mergeActive && (
-                    <>
-                      <path
-                        d={caseMergePath}
-                        stroke={brightYellow}
-                        strokeWidth="3"
-                        strokeDasharray="8 24"
-                        className="animate-cable-flow"
-                      />
-                      <CablePacket path={caseMergePath} dur="2.1s" />
-                    </>
+                    <path
+                      d={caseMergePath}
+                      stroke={brightYellow}
+                      strokeWidth="3"
+                      strokeDasharray="8 24"
+                      className="animate-cable-flow"
+                    />
                   )}
 
                   {/* Sockets */}
@@ -373,16 +307,13 @@ export function CanvasCables({
         transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
       />
       {pipelineActive && (
-        <>
-          <path
-            d={cableToPipelinePath}
-            stroke={brightYellow}
-            strokeWidth="3"
-            strokeDasharray="8 24"
-            className="animate-cable-flow"
-          />
-          <CablePacket path={cableToPipelinePath} dur="1.8s" />
-        </>
+        <path
+          d={cableToPipelinePath}
+          stroke={brightYellow}
+          strokeWidth="3"
+          strokeDasharray="8 24"
+          className="animate-cable-flow"
+        />
       )}
       <circle cx={xCenter} cy={actionsBottom} r="5.5" fill={mergeActive ? '#FACC15' : socketIdleFill} stroke={socketStroke} strokeWidth="1.5" />
       <circle cx={nodes.pipeline.x} cy={pipelineTop} r="5.5" fill={pipelineActive ? '#FACC15' : socketIdleFill} stroke={socketStroke} strokeWidth="1.5" />
@@ -407,7 +338,6 @@ export function CanvasCables({
 
         const isRouteSelected = dMeta.key === selectedDispatchKey;
         const finalColor = bookingConfirmed ? '#16A34A' : activeYellow;
-        const finalPacketColor = bookingConfirmed ? '#4ADE80' : '#FACC15';
 
         return (
           <g key={dMeta.key}>
@@ -428,16 +358,13 @@ export function CanvasCables({
               transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
             />
             {isRouteSelected && dispatchActive && (
-              <>
-                <path
-                  d={forkPath}
-                  stroke={brightYellow}
-                  strokeWidth="3"
-                  strokeDasharray="8 24"
-                  className="animate-cable-flow"
-                />
-                <CablePacket path={forkPath} dur="2s" />
-              </>
+              <path
+                d={forkPath}
+                stroke={brightYellow}
+                strokeWidth="3"
+                strokeDasharray="8 24"
+                className="animate-cable-flow"
+              />
             )}
 
             {/* Step 8 -> Step 9 */}
@@ -455,16 +382,13 @@ export function CanvasCables({
               transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
             />
             {isRouteSelected && finalActive && (
-              <>
-                <path
-                  d={mergePath}
-                  stroke={bookingConfirmed ? '#4ADE80' : brightYellow}
-                  strokeWidth="3"
-                  strokeDasharray="8 24"
-                  className="animate-cable-flow"
-                />
-                <CablePacket path={mergePath} color={finalPacketColor} dur="1.9s" />
-              </>
+              <path
+                d={mergePath}
+                stroke={bookingConfirmed ? '#4ADE80' : brightYellow}
+                strokeWidth="3"
+                strokeDasharray="8 24"
+                className="animate-cable-flow"
+              />
             )}
 
             {/* Sockets */}
@@ -488,21 +412,6 @@ export function CanvasCables({
           </g>
         );
       })}
-
-      {/* Focused station entry-socket beacon */}
-      {activeDockPort && (
-        <motion.circle
-          cx={activeDockPort.x}
-          cy={activeDockPort.y}
-          r="13"
-          stroke={bookingConfirmed && activeStepIndex === 8 ? '#4ADE80' : '#FACC15'}
-          strokeWidth="1.8"
-          fill="none"
-          initial={{ scale: 0.65, opacity: 0.9 }}
-          animate={{ scale: [0.85, 1.45, 0.85], opacity: [0.8, 0.15, 0.8] }}
-          transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-        />
-      )}
     </svg>
   );
 }

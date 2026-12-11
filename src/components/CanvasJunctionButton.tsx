@@ -8,6 +8,7 @@ interface CanvasReturnButtonProps {
   label: string;
   sublabel?: string;
   visible?: boolean;
+  align?: 'center' | 'left';
   onClick: () => void;
 }
 
@@ -17,8 +18,12 @@ export function CanvasJunctionButton({
   label,
   sublabel,
   visible = true,
+  align = 'center',
   onClick,
 }: CanvasReturnButtonProps) {
+  const positionTransform =
+    align === 'left' ? 'translate-x-0 -translate-y-1/2' : '-translate-x-1/2 -translate-y-1/2';
+
   return (
     <AnimatePresence>
       {visible && (
@@ -29,7 +34,7 @@ export function CanvasJunctionButton({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.84, y: 8 }}
           transition={UI_SPRING}
-          className="absolute -translate-x-1/2 -translate-y-1/2 z-20 flex items-center gap-2.5 pointer-events-auto"
+          className={`absolute ${positionTransform} z-20 flex items-center gap-2 sm:gap-2.5 pointer-events-auto`}
         >
           <motion.button
             type="button"

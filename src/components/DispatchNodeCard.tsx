@@ -31,6 +31,7 @@ interface DispatchNodeCardProps {
   isSelected: boolean;
   isFocused: boolean;
   isOverview?: boolean;
+  maxCardHeight?: number;
   onSelectGoal: (goal: string) => void;
   onSelectTimeline: (timeline: string) => void;
   onSelect: () => void;
@@ -54,6 +55,7 @@ export function DispatchNodeCard({
   isSelected,
   isFocused,
   isOverview = false,
+  maxCardHeight,
   onSelectGoal,
   onSelectTimeline,
   onSelect,
@@ -111,11 +113,13 @@ export function DispatchNodeCard({
     <motion.article
       id={node.coordKey}
       onClick={onSelect}
+      data-card-scroll={maxCardHeight ? 'true' : undefined}
       style={{
         left: rect.x - rect.width / 2,
         top: rect.y - rect.height / 2,
         width: rect.width,
-        minHeight: rect.height,
+        minHeight: maxCardHeight ? Math.min(rect.height, maxCardHeight) : rect.height,
+        maxHeight: maxCardHeight,
       }}
       initial={{ opacity: 0, y: 18, scale: 0.95 }}
       animate={{
@@ -130,6 +134,8 @@ export function DispatchNodeCard({
       }
       transition={NODE_DEPTH_SPRING}
       className={`absolute rounded-2xl border transition-[border-color,box-shadow,background-color] duration-300 cursor-pointer flex flex-col ${
+        maxCardHeight ? 'overflow-y-auto overscroll-contain no-scrollbar' : ''
+      } ${
         isFocused && isSelected
           ? 'bg-white dark:bg-[#1E2025] border-[#1E2025] dark:border-[#FACC15] shadow-[0_24px_56px_-16px_rgba(30,32,37,0.2)] dark:shadow-[0_24px_56px_-16px_rgba(0,0,0,0.65)] ring-4 ring-[#FACC15]/35'
           : isSelected
@@ -139,7 +145,7 @@ export function DispatchNodeCard({
     >
       {/* Clear Top Step Header */}
       <div
-        className={`px-5 py-3 rounded-t-[15px] flex items-center justify-between gap-2 ${
+        className={`sticky top-0 z-10 shrink-0 px-4 md:px-5 py-2.5 md:py-3 rounded-t-[15px] flex items-center justify-between gap-2 ${
           isSelected
             ? 'bg-[#1E2025] dark:bg-[#141619] text-white'
             : 'bg-[#EAECEF] dark:bg-[#23262D] text-[#525866] dark:text-[#9CA3AF]'
@@ -156,7 +162,7 @@ export function DispatchNodeCard({
         <span className="text-[11px] font-medium truncate">{node.pathLabel}</span>
       </div>
 
-      <div className="p-5 flex-1 flex flex-col justify-between">
+      <div className="p-4 md:p-5 flex-1 flex flex-col justify-between">
         <div>
           <h3 className="text-base md:text-lg font-bold text-[#1E2025] dark:text-[#F4F5F7] leading-snug">
             {node.title}

@@ -123,7 +123,15 @@ export default function App() {
   const isDraggingRef = useRef(false);
   const didDragRef = useRef(false);
   const dragOriginRef = useRef({ clientX: 0, clientY: 0, panX: 0, panY: 0 });
-  const touchOriginRef = useRef<{ x: number; y: number } | null>(null);
+  const touchOriginRef = useRef<{
+    x: number;
+    y: number;
+    panX: number;
+    panY: number;
+    isPanning: boolean;
+    scrollEl: HTMLElement | null;
+    startScrollTop: number;
+  } | null>(null);
 
   const lastWheelAtRef = useRef(0);
   const wheelGestureLockedRef = useRef(false);
@@ -193,13 +201,14 @@ export default function App() {
         targetX: (vw / 2 - freePan.x) / safeZoom,
         targetY: (vh / 2 - freePan.y) / safeZoom,
         screenAnchorY: vh / 2,
+        mobileMaxCardHeight: undefined as number | undefined,
       };
     }
 
     if (viewMode === 'overview') {
       const overviewZoom = Math.max(
-        0.11,
-        Math.min((vw - 64) / (layout.canvasWidth - 80), (vh - 150) / (layout.canvasHeight - 120))
+        0.095,
+        Math.min((vw - 48) / (layout.canvasWidth - 80), (vh - 138) / (layout.canvasHeight - 120))
       );
       const centerX = layout.canvasWidth / 2;
       const centerY = layout.canvasHeight / 2;
@@ -210,6 +219,7 @@ export default function App() {
         targetX: centerX,
         targetY: centerY,
         screenAnchorY: vh / 2,
+        mobileMaxCardHeight: undefined as number | undefined,
       };
     }
 
@@ -221,22 +231,46 @@ export default function App() {
     );
     const hasTopReturnBtn = activeStepIndex >= 3 && activeStepIndex <= 7;
     const extraTopRoom = hasTopReturnBtn ? 64 : 0;
-    const extraBottomRoom = activeStepIndex === 8 ? 48 : 0;
+    const extraBottomRoom = !isMobile && activeStepIndex === 8 ? 48 : 0;
 
-    // Strict unobstructed viewport bounds: below fixed TopBar (64px) and above floating DriverControls (76px)
-    const safeTop = isMobile ? 74 : 78;
-    const safeBottom = isMobile ? 86 : 92;
-    const safeHeight = Math.max(300, vh - safeTop - safeBottom);
+    // Strict unobstructed viewport bounds: below fixed TopBar and above floating DriverControls
+    const safeTop = isMobile ? 64 : 78;
+    const safeBottom = isMobile ? 74 : 92;
+    const safeHeight = Math.max(240, vh - safeTop - safeBottom);
     const safeCenterY = safeTop + safeHeight / 2;
 
-    const horizontalPadding = isMobile ? 20 : 140;
+    if (isMobile) {
+      const horizontalPadding = 24;
+      const fitW = (vw - horizontalPadding) / rect.width;
+      const baseFocusZoom = Math.max(0.76, Math.min(fitW, 1.08));
+      const finalZoom = Math.max(0.55, Math.min(1.6, baseFocusZoom * zoomMultiplier));
+
+      // Cap tall focused cards so they never clip behind TopBar/DriverControls on short phones
+      const maxCardScreenH = Math.max(200, safeHeight - extraTopRoom * finalZoom - 8);
+      const maxCardCanvasH = Math.floor(maxCardScreenH / finalZoom);
+      const visibleCardHeight = Math.min(rect.height, maxCardCanvasH);
+      const cardTop = rect.y - rect.height / 2;
+      const visibleCenterY = cardTop + visibleCardHeight / 2;
+      const groupCenterY = visibleCenterY - extraTopRoom / 2;
+
+      return {
+        x: vw / 2 - rect.x * finalZoom,
+        y: safeCenterY - groupCenterY * finalZoom,
+        zoom: finalZoom,
+        targetX: rect.x,
+        targetY: groupCenterY,
+        screenAnchorY: safeCenterY,
+        mobileMaxCardHeight: maxCardCanvasH,
+      };
+    }
+
+    const horizontalPadding = 140;
     const groupHeight = rect.height + extraTopRoom + extraBottomRoom;
     const groupCenterY = rect.y - extraTopRoom / 2 + extraBottomRoom / 2;
 
     const fitW = (vw - horizontalPadding) / rect.width;
     const fitH = safeHeight / groupHeight;
-    const maxZoomCap = isMobile ? 1.1 : 1.18;
-    const baseFocusZoom = Math.max(0.66, Math.min(Math.min(fitW, fitH), maxZoomCap));
+    const baseFocusZoom = Math.max(0.66, Math.min(Math.min(fitW, fitH), 1.18));
     const finalZoom = Math.max(0.5, Math.min(1.8, baseFocusZoom * zoomMultiplier));
 
     return {
@@ -246,6 +280,7 @@ export default function App() {
       targetX: rect.x,
       targetY: groupCenterY,
       screenAnchorY: safeCenterY,
+      mobileMaxCardHeight: undefined as number | undefined,
     };
   }, [
     activeStepIndex,
@@ -452,23 +487,101 @@ export default function App() {
 
   const handleTouchStart = (e: TouchEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement | null;
-    if (target?.closest('button, a, input, textarea, select, label') || showReceiptModal) {
+    if (showReceiptModal || e.touches.length !== 1) {
       touchOriginRef.current = null;
       return;
     }
-    if (e.touches.length === 1) {
-      touchOriginRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+
+    // Do not hijack horizontal scrollers (e.g., 20-day booking date strip) or form inputs
+    if (
+      target?.closest('input, textarea, select, [data-hscroll="true"]') ||
+      (viewMode === 'focus' && target?.closest('button, a, label'))
+    ) {
+      touchOriginRef.current = null;
+      return;
+    }
+
+    const scrollContainer = target?.closest('[data-card-scroll="true"]') as HTMLElement | null;
+    const isScrollable =
+      Boolean(scrollContainer) &&
+      scrollContainer!.scrollHeight > scrollContainer!.clientHeight + 4;
+
+    touchOriginRef.current = {
+      x: e.touches[0].clientX,
+      y: e.touches[0].clientY,
+      panX: camX.get(),
+      panY: camY.get(),
+      isPanning: false,
+      scrollEl: isScrollable ? scrollContainer : null,
+      startScrollTop: isScrollable ? scrollContainer!.scrollTop : 0,
+    };
+  };
+
+  const handleTouchMove = (e: TouchEvent<HTMLDivElement>) => {
+    const origin = touchOriginRef.current;
+    if (!origin || e.touches.length !== 1) return;
+    if (viewMode !== 'freepan' && viewMode !== 'overview') return;
+
+    const dx = e.touches[0].clientX - origin.x;
+    const dy = e.touches[0].clientY - origin.y;
+
+    if (!origin.isPanning && Math.hypot(dx, dy) > 8) {
+      origin.isPanning = true;
+      isDraggingRef.current = true;
+      didDragRef.current = true;
+      const liveZoom = Math.max(0.1, camZoom.get());
+      const nextX = origin.panX + dx;
+      const nextY = origin.panY + dy;
+      camAnchorY.set(viewport.height / 2);
+      camTargetX.set((viewport.width / 2 - nextX) / liveZoom);
+      camTargetY.set((viewport.height / 2 - nextY) / liveZoom);
+      setViewMode('freepan');
+      setFreePan({ x: nextX, y: nextY, zoom: liveZoom });
+      return;
+    }
+
+    if (origin.isPanning) {
+      const nextX = origin.panX + dx;
+      const nextY = origin.panY + dy;
+      const liveZoom = Math.max(0.1, camZoom.get());
+      camAnchorY.set(viewport.height / 2);
+      camTargetX.set((viewport.width / 2 - nextX) / liveZoom);
+      camTargetY.set((viewport.height / 2 - nextY) / liveZoom);
+      setFreePan((prev) => ({ ...prev, x: nextX, y: nextY }));
     }
   };
 
   const handleTouchEnd = (e: TouchEvent<HTMLDivElement>) => {
-    if (!touchOriginRef.current || e.changedTouches.length === 0) return;
-    const dx = e.changedTouches[0].clientX - touchOriginRef.current.x;
-    const dy = e.changedTouches[0].clientY - touchOriginRef.current.y;
+    const origin = touchOriginRef.current;
     touchOriginRef.current = null;
+    if (!origin || e.changedTouches.length === 0) return;
 
-    if (Math.abs(dy) > 48 && Math.abs(dy) > Math.abs(dx)) {
+    if (origin.isPanning) {
+      isDraggingRef.current = false;
+      window.setTimeout(() => {
+        didDragRef.current = false;
+      }, 60);
+      return;
+    }
+
+    if (viewMode !== 'focus') return;
+
+    const dx = e.changedTouches[0].clientX - origin.x;
+    const dy = e.changedTouches[0].clientY - origin.y;
+
+    if (Math.abs(dy) > 54 && Math.abs(dy) > Math.abs(dx) * 1.2) {
       const stepDelta = dy < 0 ? 1 : -1;
+      if (origin.scrollEl) {
+        const el = origin.scrollEl;
+        const atTop = origin.startScrollTop <= 2 && el.scrollTop <= 2;
+        const atBottom =
+          origin.startScrollTop + el.clientHeight >= el.scrollHeight - 4 &&
+          el.scrollTop + el.clientHeight >= el.scrollHeight - 4;
+        // Let the user scroll inside tall cards first; only jump steps at edges
+        if ((stepDelta < 0 && !atTop) || (stepDelta > 0 && !atBottom)) {
+          return;
+        }
+      }
       navigateToStepIndex(activeStepIndex + stepDelta);
     }
   };
@@ -628,12 +741,13 @@ export default function App() {
       <div
         onWheel={handleWheel}
         onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        className="relative w-screen h-screen overflow-hidden workflow-canvas-bg text-[#1E2025] dark:text-[#F4F5F7] select-none cursor-grab active:cursor-grabbing transition-colors duration-300"
+        className="relative w-full h-dvh overflow-hidden workflow-canvas-bg text-[#1E2025] dark:text-[#F4F5F7] select-none cursor-grab active:cursor-grabbing transition-colors duration-300"
       >
         <CanvasGridBackground isDark={isDark} camX={camX} camY={camY} camZoom={camZoom} />
 
@@ -670,7 +784,6 @@ export default function App() {
         >
           <CanvasCables
             layout={layout}
-            activeStepIndex={activeStepIndex}
             maxStepReached={maxStepReached}
             selectedBranch={selectedBranch}
             selectedCaseKey={selectedCaseKey}
@@ -683,6 +796,7 @@ export default function App() {
             rect={layout.nodes.trigger}
             isFocused={viewMode === 'focus' && activeStepIndex === 0}
             isOverview={viewMode === 'overview'}
+            maxCardHeight={activeStepIndex === 0 ? camera.mobileMaxCardHeight : undefined}
             onFocus={() => handleFocusIfNotDragged(0)}
             onLaunchWorkflow={() => navigateToStepIndex(1)}
             onJumpToBooking={() => navigateToStepId('booking')}
@@ -692,6 +806,7 @@ export default function App() {
             rect={layout.nodes.information}
             isFocused={viewMode === 'focus' && activeStepIndex === 1}
             isOverview={viewMode === 'overview'}
+            maxCardHeight={activeStepIndex === 1 ? camera.mobileMaxCardHeight : undefined}
             onFocus={() => handleFocusIfNotDragged(1)}
             onNext={() => navigateToStepIndex(2)}
           />
@@ -700,6 +815,7 @@ export default function App() {
             rect={layout.nodes.condition}
             isFocused={viewMode === 'focus' && activeStepIndex === 2}
             isOverview={viewMode === 'overview'}
+            maxCardHeight={activeStepIndex === 2 ? camera.mobileMaxCardHeight : undefined}
             selectedBranch={selectedBranch}
             onFocus={() => handleFocusIfNotDragged(2)}
             onSelectBranchAndFollow={(branchId) => handleSelectBranch(branchId, true)}
@@ -722,6 +838,11 @@ export default function App() {
                 isSelected={branch.id === selectedBranch}
                 isFocused={viewMode === 'focus' && activeStepIndex === 3}
                 isOverview={viewMode === 'overview'}
+                maxCardHeight={
+                  activeStepIndex === 3 && branch.id === selectedBranch
+                    ? camera.mobileMaxCardHeight
+                    : undefined
+                }
                 onSelectBranch={() => handleSelectBranch(branch.id, true)}
                 onSelectCaseAndFollow={(caseKey) => handleSelectCase(caseKey, true)}
               />
@@ -738,6 +859,11 @@ export default function App() {
               isSelected={cs.coordKey === selectedCaseKey}
               isFocused={viewMode === 'focus' && activeStepIndex === 4}
               isOverview={viewMode === 'overview'}
+              maxCardHeight={
+                activeStepIndex === 4 && cs.coordKey === selectedCaseKey
+                  ? camera.mobileMaxCardHeight
+                  : undefined
+              }
               onSelectAndFocus={() => handleSelectCase(cs.coordKey, true)}
               onProceedToActions={() => navigateToStepIndex(5)}
             />
@@ -748,6 +874,7 @@ export default function App() {
             rect={layout.nodes.actions}
             isFocused={viewMode === 'focus' && activeStepIndex === 5}
             isOverview={viewMode === 'overview'}
+            maxCardHeight={activeStepIndex === 5 ? camera.mobileMaxCardHeight : undefined}
             selectedBranch={selectedBranch}
             selectedActionIds={selectedActionIds}
             onFocus={() => handleFocusIfNotDragged(5)}
@@ -764,6 +891,7 @@ export default function App() {
             selectedDispatchKey={selectedDispatchKey}
             isFocused={viewMode === 'focus' && activeStepIndex === 6}
             isOverview={viewMode === 'overview'}
+            maxCardHeight={activeStepIndex === 6 ? camera.mobileMaxCardHeight : undefined}
             onFocus={() => handleFocusIfNotDragged(6)}
             onSelectDispatchAndFollow={(dispatchKey) => {
               if (didDragRef.current) return;
@@ -785,6 +913,11 @@ export default function App() {
               isSelected={dNode.coordKey === selectedDispatchKey}
               isFocused={viewMode === 'focus' && activeStepIndex === 7}
               isOverview={viewMode === 'overview'}
+              maxCardHeight={
+                activeStepIndex === 7 && dNode.coordKey === selectedDispatchKey
+                  ? camera.mobileMaxCardHeight
+                  : undefined
+              }
               onSelectGoal={setProjectGoal}
               onSelectTimeline={setProjectTimeline}
               onSelect={() => {
@@ -801,6 +934,7 @@ export default function App() {
             rect={layout.nodes.booking}
             isFocused={viewMode === 'focus' && activeStepIndex === 8}
             isOverview={viewMode === 'overview'}
+            maxCardHeight={activeStepIndex === 8 ? camera.mobileMaxCardHeight : undefined}
             selectedBranch={selectedBranch}
             selectedServices={selectedBranchServices}
             projectGoal={projectGoal}
@@ -816,8 +950,9 @@ export default function App() {
 
           {/* Playful Circular Rotating Return Buttons with smooth enter/exit fade */}
           <CanvasJunctionButton
-            x={activeBranchRect.x - 92}
-            y={activeBranchRect.y - activeBranchRect.height / 2 - 38}
+            x={isMobile ? activeBranchRect.x - activeBranchRect.width / 2 + 2 : activeBranchRect.x - 92}
+            y={activeBranchRect.y - activeBranchRect.height / 2 - (isMobile ? 34 : 38)}
+            align={isMobile ? 'left' : 'center'}
             label="Change Focus"
             sublabel="Step 3 ↑"
             visible={viewMode === 'freepan' || (viewMode === 'focus' && activeStepIndex === 3)}
@@ -825,8 +960,9 @@ export default function App() {
           />
 
           <CanvasJunctionButton
-            x={activeCaseRect.x - 92}
-            y={activeCaseRect.y - activeCaseRect.height / 2 - 38}
+            x={isMobile ? activeCaseRect.x - activeCaseRect.width / 2 + 2 : activeCaseRect.x - 92}
+            y={activeCaseRect.y - activeCaseRect.height / 2 - (isMobile ? 34 : 38)}
+            align={isMobile ? 'left' : 'center'}
             label="Other Examples"
             sublabel="Step 4 ↑"
             visible={viewMode === 'freepan' || (viewMode === 'focus' && activeStepIndex === 4)}
@@ -834,8 +970,9 @@ export default function App() {
           />
 
           <CanvasJunctionButton
-            x={layout.nodes.actions.x - 96}
-            y={layout.nodes.actions.y - layout.nodes.actions.height / 2 - 38}
+            x={isMobile ? layout.nodes.actions.x - layout.nodes.actions.width / 2 + 2 : layout.nodes.actions.x - 96}
+            y={layout.nodes.actions.y - layout.nodes.actions.height / 2 - (isMobile ? 34 : 38)}
+            align={isMobile ? 'left' : 'center'}
             label="Change Focus"
             sublabel="Step 3 ↑"
             visible={viewMode === 'freepan' || (viewMode === 'focus' && activeStepIndex === 5)}
@@ -843,8 +980,9 @@ export default function App() {
           />
 
           <CanvasJunctionButton
-            x={layout.nodes.pipeline.x - 96}
-            y={layout.nodes.pipeline.y - layout.nodes.pipeline.height / 2 - 38}
+            x={isMobile ? layout.nodes.pipeline.x - layout.nodes.pipeline.width / 2 + 2 : layout.nodes.pipeline.x - 96}
+            y={layout.nodes.pipeline.y - layout.nodes.pipeline.height / 2 - (isMobile ? 34 : 38)}
+            align={isMobile ? 'left' : 'center'}
             label="Edit Services"
             sublabel="Step 6 ↑"
             visible={viewMode === 'freepan' || (viewMode === 'focus' && activeStepIndex === 6)}
@@ -852,8 +990,9 @@ export default function App() {
           />
 
           <CanvasJunctionButton
-            x={activeDispatchRect.x - 92}
-            y={activeDispatchRect.y - activeDispatchRect.height / 2 - 38}
+            x={isMobile ? activeDispatchRect.x - activeDispatchRect.width / 2 + 2 : activeDispatchRect.x - 92}
+            y={activeDispatchRect.y - activeDispatchRect.height / 2 - (isMobile ? 34 : 38)}
+            align={isMobile ? 'left' : 'center'}
             label="Other Options"
             sublabel="Step 7 ↑"
             visible={viewMode === 'freepan' || (viewMode === 'focus' && activeStepIndex === 7)}

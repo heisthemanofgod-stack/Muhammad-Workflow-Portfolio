@@ -1,6 +1,6 @@
-import { AnimatePresence, motion } from 'motion/react';
-import { CAMERA_STEP_SPRING, FADE_SLIDE_TRANSITION, UI_SPRING } from '../data/motionPresets';
-import { StepId, WORKFLOW_STEPS } from '../data/workflowData';
+import { motion } from 'motion/react';
+import { CAMERA_STEP_SPRING, UI_SPRING } from '../data/motionPresets';
+import { StepId } from '../data/workflowData';
 
 interface TopBarProps {
   activeStepIndex: number;
@@ -19,11 +19,10 @@ const NAV_LINKS: { id: StepId; label: string; stepIndex: number }[] = [
 
 export function TopBar({ activeStepIndex, totalSteps, onJumpToStep }: TopBarProps) {
   const progressRatio = (activeStepIndex + 1) / totalSteps;
-  const activeStep = WORKFLOW_STEPS[activeStepIndex] ?? WORKFLOW_STEPS[0];
 
   return (
-    <header className="fixed top-0 inset-x-0 z-40 h-16 bg-white/92 dark:bg-[#1A1C21]/92 backdrop-blur-md border-b border-[#DCE0E5] dark:border-[#2C3038] transition-colors duration-300">
-      <div className="max-w-[1440px] mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-8">
+    <header className="fixed top-0 inset-x-0 z-40 h-14 md:h-16 bg-white/92 dark:bg-[#1A1C21]/92 backdrop-blur-md border-b border-[#DCE0E5] dark:border-[#2C3038] transition-colors duration-300">
+      <div className="max-w-[1440px] mx-auto h-full px-3.5 sm:px-6 flex items-center justify-between gap-3 sm:gap-6 md:gap-8">
         {/* Zone 1: Single text element wordmark */}
         <a
           href="#trigger"
@@ -31,7 +30,7 @@ export function TopBar({ activeStepIndex, totalSteps, onJumpToStep }: TopBarProp
             e.preventDefault();
             onJumpToStep('trigger');
           }}
-          className="text-base sm:text-lg font-bold tracking-tight text-[#1E2025] dark:text-[#F4F5F7] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EAB308] rounded-sm"
+          className="text-sm sm:text-base md:text-lg font-bold tracking-tight text-[#1E2025] dark:text-[#F4F5F7] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EAB308] rounded-sm"
         >
           Muhammad Abdullah
         </a>
@@ -71,23 +70,11 @@ export function TopBar({ activeStepIndex, totalSteps, onJumpToStep }: TopBarProp
         </nav>
 
         {/* Zone 3: Single primary action */}
-        <div className="flex items-center gap-3 shrink-0">
-          <AnimatePresence mode="popLayout" initial={false}>
-            <motion.span
-              key={activeStep.id}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={FADE_SLIDE_TRANSITION}
-              className="md:hidden text-xs font-semibold text-[#1E2025] dark:text-[#F4F5F7] whitespace-nowrap"
-            >
-              {Number(activeStep.index)}. {activeStep.shortLabel}
-            </motion.span>
-          </AnimatePresence>
+        <div className="flex items-center shrink-0">
           <button
             type="button"
             onClick={() => onJumpToStep('booking')}
-            className="px-4 py-2 text-xs sm:text-sm font-semibold text-[#181A1F] bg-[#FACC15] hover:bg-[#FDE047] active:scale-[0.98] rounded-lg transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E2025] dark:focus-visible:ring-[#FACC15]"
+            className="px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-[#181A1F] bg-[#FACC15] hover:bg-[#FDE047] active:scale-[0.98] rounded-lg transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E2025] dark:focus-visible:ring-[#FACC15]"
           >
             Book a Call
           </button>
